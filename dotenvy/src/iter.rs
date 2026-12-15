@@ -145,6 +145,11 @@ impl<B: BufRead> Iterator for Lines<B> {
                     if matches!(cur_state, ParseState::Complete) {
                         return None;
                     }
+                    // Trailing whitespace at EOF is a complete line
+                    // that simply has no final newline.
+                    if matches!(cur_state, ParseState::WhiteSpace) && !buf.is_empty() {
+                        return Some(Ok(buf));
+                    }
                     let len = buf.len();
                     return Some(Err(ParseBufError::LineParse(buf, len)));
                 }
@@ -247,5 +252,16 @@ mod tests {
         iter.remove_bom().unwrap();
         let first_line = iter.lines.next().unwrap().unwrap();
         assert_eq!(first_line, "key=value");
+    }
+
+    #[test]
+    fn test_trailing_whitespace_without_final_newline() {
+        let iter = Iter::new(Cursor::new(b"key=value "));
+        let items: Vec<_> = iter.collect();
+        assert_eq!(items.len(), 1);
+        assert_eq!(
+            items[0].as_ref().unwrap(),
+            &("key".to_owned(), "value".to_owned())
+        );
     }
 }
