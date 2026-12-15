@@ -138,7 +138,9 @@ fn parse_value(
     let mut substitution_mode = SubstitutionMode::None;
     let mut substitution_name = String::new();
 
-    for (index, c) in input.chars().enumerate() {
+    let mut chars = input.chars().enumerate();
+    let mut reprocess = None;
+    while let Some((index, c)) = reprocess.take().or_else(|| chars.next()) {
         //the regex _should_ already trim whitespace off the end
         //expecting_end is meant to permit: k=v #comment
         //without affecting: k=v#comment
@@ -193,7 +195,11 @@ fn parse_value(
                                 }
                             } else {
                                 substitution_mode = SubstitutionMode::None;
-                                output.push(c);
+                                // The character that ended the
+                                // substitution still has its normal
+                                // meaning, such as closing a quote or
+                                // starting an escape sequence.
+                                reprocess = Some((index, c));
                             }
                         }
                     }
@@ -438,6 +444,28 @@ mod substitution_tests {
             KEY1="${KEY}"
             "#,
             vec![("KEY", "test"), ("KEY1", "test")],
+        )
+    }
+
+    #[test]
+    fn substitution_followed_by_closing_quote() -> Result<(), ParseBufError> {
+        assert_str(
+            r#"
+            KEY1=test
+            KEY="$KEY1"
+            "#,
+            vec![("KEY1", "test"), ("KEY", "test")],
+        )
+    }
+
+    #[test]
+    fn substitution_followed_by_escape() -> Result<(), ParseBufError> {
+        assert_str(
+            r#"
+            KEY1=test
+            KEY="$KEY1\n"
+            "#,
+            vec![("KEY1", "test"), ("KEY", "test\n")],
         )
     }
 
