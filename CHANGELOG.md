@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Variable substitution respects `EnvSequence::InputOnly` and no longer falls back to the process environment ([PR #179](https://github.com/allan2/dotenvy/pull/179)) by [ayan-mishra](https://github.com/ayan-mishra)
+
 ### Added
 
 - `EnvLoader::substitution` to enable or disable variable substitution ([PR #167](https://github.com/allan2/dotenvy/pull/167)) by [entangle2giraffe](https://github.com/entangle2giraffe)
