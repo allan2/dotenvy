@@ -238,8 +238,10 @@ fn parse_value(
         }
     }
 
-    //XXX also fail if escaped? or...
-    if substitution_mode == SubstitutionMode::EscapedBlock || strong_quote || weak_quote {
+    // A trailing backslash has no character to escape, so it is an error
+    // like an unterminated quote instead of being silently dropped.
+    if substitution_mode == SubstitutionMode::EscapedBlock || strong_quote || weak_quote || escaped
+    {
         let value_length = input.len();
         Err(ParseBufError::LineParse(
             input.to_owned(),
@@ -628,5 +630,28 @@ mod error_tests {
             iter[0],
             Err(ParseBufError::LineParse(ref v, idx)) if v == invalid_esc && idx == invalid_esc.find('\\').unwrap() + 1
         ));
+    }
+    #[test]
+    fn should_not_parse_trailing_backslash() {
+        // A backslash at the end of the value has no character to escape;
+        // like an unterminated quote it must be an error, not silently dropped.
+        // (With a trailing newline the line reaches parse_value; without one
+        // the Lines state machine already errors on the dangling escape.)
+        for value in [r"foo\", r#"\"foo\"#] {
+            let iter = Iter::new(format!("VALUE={value}\n").as_bytes()).collect::<Vec<_>>();
+            assert!(
+                matches!(iter[0], Err(ParseBufError::LineParse(ref v, _)) if v == value),
+                "expected error for {value:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn should_parse_escaped_backslash_at_end() {
+        let iter = Iter::new(br"VALUE=foo\\" as &[u8]).collect::<Vec<_>>();
+        assert_eq!(
+            iter[0].as_ref().unwrap(),
+            &("VALUE".to_owned(), "foo\\".to_owned())
+        );
     }
 }
