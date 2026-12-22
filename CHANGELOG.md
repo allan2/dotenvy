@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Error on a trailing backslash instead of silently dropping it ([PR #180](https://github.com/allan2/dotenvy/pull/180)) by [ayan-mishra](https://github.com/ayan-mishra)
+
 ### Added
 
 - `EnvLoader::substitution` to enable or disable variable substitution ([PR #167](https://github.com/allan2/dotenvy/pull/167)) by [entangle2giraffe](https://github.com/entangle2giraffe)
