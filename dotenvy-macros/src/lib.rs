@@ -35,16 +35,17 @@ pub fn load(attr: TokenStream, item: TokenStream) -> TokenStream {
         };
         let mut loader = EnvLoader::with_path(#path).sequence(seq);
         if let Err(e) = unsafe { loader.load_and_modify() } {
-            if let Some(io_err) = e.source().and_then(|src| src.downcast_ref::<io::Error>()) {
-                match (io_err.kind(), #required) {
-                    (io::ErrorKind::NotFound, false) => (),
-                    _ => {
-                        eprintln!("{e}");
-                        process::exit(1);
-                    }
-                }
+            // Only a missing file with required = false is tolerated;
+            // every other failure (parse errors included) must exit
+            // instead of silently proceeding with a partial load.
+            let missing_file = e
+                .source()
+                .and_then(|src| src.downcast_ref::<io::Error>())
+                .is_some_and(|io_err| io_err.kind() == io::ErrorKind::NotFound);
+            if !(!#required && missing_file) {
+                eprintln!("{e}");
+                process::exit(1);
             }
-
         }
     };
 
