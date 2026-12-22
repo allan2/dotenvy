@@ -9,6 +9,7 @@ pub struct Iter<B> {
     lines: Lines<B>,
     substitution_data: HashMap<String, Option<String>>,
     substitution: bool,
+    substitution_from_env: bool,
 }
 
 impl<B: BufRead> Iter<B> {
@@ -17,12 +18,20 @@ impl<B: BufRead> Iter<B> {
             lines: Lines(buf),
             substitution_data: HashMap::new(),
             substitution: false,
+            substitution_from_env: true,
         }
     }
 
     /// Sets whether variable substitution is performed on values.
     pub const fn substitution(mut self, substitution: bool) -> Self {
         self.substitution = substitution;
+        self
+    }
+
+    /// Sets whether substitution may fall back to the process environment.
+    /// Defaults to `true`; `EnvLoader` disables it for `EnvSequence::InputOnly`.
+    pub const fn substitution_from_env(mut self, substitution_from_env: bool) -> Self {
+        self.substitution_from_env = substitution_from_env;
         self
     }
 
@@ -197,7 +206,12 @@ impl<B: BufRead> Iterator for Iter<B> {
                 None => return None,
             };
 
-            match parse::parse_line(&line, &mut self.substitution_data, self.substitution) {
+            match parse::parse_line(
+                &line,
+                &mut self.substitution_data,
+                self.substitution,
+                self.substitution_from_env,
+            ) {
                 Ok(Some(res)) => return Some(Ok(res)),
                 Ok(None) => {}
                 Err(e) => return Some(Err(e)),

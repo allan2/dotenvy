@@ -202,21 +202,30 @@ impl<'a> EnvLoader<'a> {
     fn load_input(self) -> Result<EnvMap, crate::Error> {
         let path = self.path.clone();
         let substitution = self.substitution;
-        let iter = Iter::new(self.buf()?).substitution(substitution);
+        let substitution_from_env = self.sequence != EnvSequence::InputOnly;
+        let iter = Iter::new(self.buf()?)
+            .substitution(substitution)
+            .substitution_from_env(substitution_from_env);
         iter.load().map_err(|e| (e, path).into())
     }
 
     unsafe fn load_input_and_modify(self) -> Result<EnvMap, crate::Error> {
         let path = self.path.clone();
         let substitution = self.substitution;
-        let iter = Iter::new(self.buf()?).substitution(substitution);
+        let substitution_from_env = self.sequence != EnvSequence::InputOnly;
+        let iter = Iter::new(self.buf()?)
+            .substitution(substitution)
+            .substitution_from_env(substitution_from_env);
         unsafe { iter.load_and_modify() }.map_err(|e| (e, path).into())
     }
 
     unsafe fn load_input_and_modify_override(self) -> Result<EnvMap, crate::Error> {
         let path = self.path.clone();
         let substitution = self.substitution;
-        let iter = Iter::new(self.buf()?).substitution(substitution);
+        let substitution_from_env = self.sequence != EnvSequence::InputOnly;
+        let iter = Iter::new(self.buf()?)
+            .substitution(substitution)
+            .substitution_from_env(substitution_from_env);
         unsafe { iter.load_and_modify_override() }.map_err(|e| (e, path).into())
     }
 
@@ -490,6 +499,27 @@ Line 6
             unsafe { loader.load_and_modify() }?;
             assert_eq!("envfile", env::var("SRC")?);
             assert_eq!("bar", env::var("FOO")?);
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn test_substitution_input_only_ignores_env() -> Result<(), crate::Error> {
+        temp_env::with_var("DOTENVY_INPUT_ONLY_FOO", Some("from-env"), || {
+            let s = "DOTENVY_INPUT_ONLY_FOO=from-file\nDOTENVY_INPUT_ONLY_SUBBED=${DOTENVY_INPUT_ONLY_FOO}123";
+            let env_map = EnvLoader::with_reader(Cursor::new(s))
+                .sequence(EnvSequence::InputOnly)
+                .substitution(true)
+                .load()?;
+            assert_eq!("from-file", env_map.var("DOTENVY_INPUT_ONLY_FOO")?);
+            assert_eq!("from-file123", env_map.var("DOTENVY_INPUT_ONLY_SUBBED")?);
+
+            // Sequences that merge with the process environment still prefer it during substitution.
+            let env_map = EnvLoader::with_reader(Cursor::new(s))
+                .sequence(EnvSequence::EnvThenInput)
+                .substitution(true)
+                .load()?;
+            assert_eq!("from-env123", env_map.var("DOTENVY_INPUT_ONLY_SUBBED")?);
             Ok(())
         })
     }

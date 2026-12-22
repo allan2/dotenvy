@@ -8,8 +8,9 @@ pub fn parse_line(
     line: &str,
     substitution_data: &mut HashMap<String, Option<String>>,
     substitution: bool,
+    substitution_from_env: bool,
 ) -> Result<Option<(String, String)>, ParseBufError> {
-    let mut parser = LineParser::new(line, substitution_data, substitution);
+    let mut parser = LineParser::new(line, substitution_data, substitution, substitution_from_env);
     parser.parse_line()
 }
 
@@ -17,6 +18,7 @@ struct LineParser<'a> {
     original_line: &'a str,
     substitution_data: &'a mut HashMap<String, Option<String>>,
     substitution: bool,
+    substitution_from_env: bool,
     line: &'a str,
     pos: usize,
 }
@@ -26,11 +28,13 @@ impl<'a> LineParser<'a> {
         line: &'a str,
         substitution_data: &'a mut HashMap<String, Option<String>>,
         substitution: bool,
+        substitution_from_env: bool,
     ) -> Self {
         LineParser {
             original_line: line,
             substitution_data,
             substitution,
+            substitution_from_env,
             line: line.trim_end(), // we don’t want trailing whitespace
             pos: 0,
         }
@@ -68,7 +72,12 @@ impl<'a> LineParser<'a> {
             return Ok(Some((key, String::new())));
         }
 
-        let parsed_value = parse_value(self.line, self.substitution_data, self.substitution)?;
+        let parsed_value = parse_value(
+            self.line,
+            self.substitution_data,
+            self.substitution,
+            self.substitution_from_env,
+        )?;
         self.substitution_data
             .insert(key.clone(), Some(parsed_value.clone()));
 
@@ -126,6 +135,7 @@ fn parse_value(
     input: &str,
     substitution_data: &HashMap<String, Option<String>>,
     substitution: bool,
+    substitution_from_env: bool,
 ) -> Result<String, ParseBufError> {
     let mut strong_quote = false; // '
     let mut weak_quote = false; // "
@@ -184,6 +194,7 @@ fn parse_value(
                                 substitution_data,
                                 &std::mem::take(&mut substitution_name),
                                 &mut output,
+                                substitution_from_env,
                             );
                             if c == '$' {
                                 substitution_mode = if !strong_quote && !escaped {
@@ -204,6 +215,7 @@ fn parse_value(
                                 substitution_data,
                                 &std::mem::take(&mut substitution_name),
                                 &mut output,
+                                substitution_from_env,
                             );
                         } else {
                             substitution_name.push(c);
@@ -254,6 +266,7 @@ fn parse_value(
             substitution_data,
             &std::mem::take(&mut substitution_name),
             &mut output,
+            substitution_from_env,
         );
         Ok(output)
     }
@@ -263,16 +276,19 @@ fn apply_substitution(
     substitution_data: &HashMap<String, Option<String>>,
     substitution_name: &str,
     output: &mut String,
+    substitution_from_env: bool,
 ) {
-    if let Ok(environment_value) = env::var(substitution_name) {
-        output.push_str(&environment_value);
-    } else {
-        let stored_value = substitution_data
-            .get(substitution_name)
-            .unwrap_or(&None)
-            .to_owned();
-        output.push_str(&stored_value.unwrap_or_default());
-    };
+    if substitution_from_env {
+        if let Ok(environment_value) = env::var(substitution_name) {
+            output.push_str(&environment_value);
+            return;
+        }
+    }
+    let stored_value = substitution_data
+        .get(substitution_name)
+        .unwrap_or(&None)
+        .to_owned();
+    output.push_str(&stored_value.unwrap_or_default());
 }
 
 #[cfg(test)]
