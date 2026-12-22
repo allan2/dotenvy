@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `#[dotenvy::load]` no longer swallows non-IO errors (e.g. parse errors) from `load_and_modify` ([PR #181](https://github.com/allan2/dotenvy/pull/181)) by [ayan-mishra](https://github.com/ayan-mishra)
+
 ### Added
 
 - `EnvLoader::substitution` to enable or disable variable substitution ([PR #167](https://github.com/allan2/dotenvy/pull/167)) by [entangle2giraffe](https://github.com/entangle2giraffe)
