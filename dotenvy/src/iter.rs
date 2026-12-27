@@ -80,7 +80,6 @@ enum ParseState {
     Complete,
     Escape,
     StrongOpen,
-    StrongOpenEscape,
     WeakOpen,
     WeakOpenEscape,
     Comment,
@@ -116,12 +115,12 @@ impl ParseState {
                     _ => Self::WeakOpen,
                 },
                 Self::WeakOpenEscape => Self::WeakOpen,
+                // Backslashes are literal inside single quotes, so only a
+                // quote can end the value.
                 Self::StrongOpen => match c {
-                    '\\' => Self::StrongOpenEscape,
                     '\'' => Self::Complete,
                     _ => Self::StrongOpen,
                 },
-                Self::StrongOpenEscape => Self::StrongOpen,
                 // Comments last the entire line.
                 Self::Comment => unreachable!("should have returned already"),
             };
@@ -170,7 +169,6 @@ impl<B: BufRead> Iterator for Lines<B> {
                         }
                         ParseState::Escape
                         | ParseState::StrongOpen
-                        | ParseState::StrongOpenEscape
                         | ParseState::WeakOpen
                         | ParseState::WeakOpenEscape
                         | ParseState::WhiteSpace => {}

@@ -391,6 +391,28 @@ KEY7="line 1\nline 2"
     }
 
     #[test]
+    fn test_parse_strong_quote_trailing_backslash() -> Result<(), ParseBufError> {
+        let input = br"
+KEY='C:\dir\'
+KEY2=next
+";
+        let actual_iter = Iter::new(&input[..]);
+
+        let vec = vec![("KEY", r"C:\dir\"), ("KEY2", "next")];
+        let expected_iter = vec
+            .into_iter()
+            .map(|(key, value)| (key.to_string(), value.to_string()));
+
+        let mut count = 0;
+        for (expected, actual) in expected_iter.zip(actual_iter) {
+            assert_eq!(expected, actual?);
+            count += 1;
+        }
+        assert_eq!(count, 2);
+        Ok(())
+    }
+
+    #[test]
     fn test_parse_value_escapes_invalid() {
         let actual_iter = Iter::new(
             r#"

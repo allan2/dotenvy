@@ -30,6 +30,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fix doctests on windows not compiling ([PR #79](https://github.com/allan2/dotenvy/pull/79) by [vallentin](https://github.com/vallentin).
 - MSRV updated to 1.68.0
 
+### Fixed
+
+- A single-quoted value ending in a backslash, such as `KEY='C:\dir\'`, no longer swallows the following lines or fails to parse
+
 ## [0.15.7] - 2023-03-22
 
 ### Added
