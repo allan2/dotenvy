@@ -171,7 +171,7 @@ fn parse_value(
                 output.push(c);
             }
         } else if substitution_mode != SubstitutionMode::None {
-            if c.is_alphanumeric() {
+            if c.is_alphanumeric() || c == '_' {
                 substitution_name.push(c);
             } else {
                 match substitution_mode {
@@ -500,6 +500,24 @@ mod substitution_tests {
     }
 
     #[test]
+    fn unbraced_names_include_underscores() -> Result<(), ParseBufError> {
+        assert_str(
+            r"
+            export DOTENVY_TEST_NAME=test
+            export DOTENVY_TEST_COPY=$DOTENVY_TEST_NAME
+            _DOTENVY_PREFIX=prefix
+            RESULT=$_DOTENVY_PREFIX-${DOTENVY_TEST_NAME}_suffix
+            ",
+            vec![
+                ("DOTENVY_TEST_NAME", "test"),
+                ("DOTENVY_TEST_COPY", "test"),
+                ("_DOTENVY_PREFIX", "prefix"),
+                ("RESULT", "prefix-test_suffix"),
+            ],
+        )
+    }
+
+    #[test]
     fn var_without_paranthesis_subbed_before_separators() -> Result<(), ParseBufError> {
         assert_str(
             r#"
@@ -510,7 +528,7 @@ mod substitution_tests {
             vec![
                 ("KEY1", "test_user"),
                 ("KEY1_1", "test_user_with_separator"),
-                ("KEY", ">test_user_1<>test_user}<>test_user{<"),
+                ("KEY", ">test_user_with_separator<>test_user}<>test_user{<"),
             ],
         )
     }
@@ -541,7 +559,7 @@ mod substitution_tests {
         assert_str(
             r"
     KEY1=test_user
-    KEY2=$KEY1_2
+    KEY2=${KEY1}_2
     KEY=>${KEY1}<>${KEY2}<
     ",
             vec![
@@ -556,7 +574,7 @@ mod substitution_tests {
     fn consequent_substitutions_with_one_missing() -> Result<(), ParseBufError> {
         assert_str(
             r"
-    KEY2=$KEY1_2
+    KEY2=${KEY1}_2
     KEY=>${KEY1}<>${KEY2}<
     ",
             vec![("KEY2", "_2"), ("KEY", "><>_2<")],
