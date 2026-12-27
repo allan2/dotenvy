@@ -318,7 +318,7 @@ mod tests {
                 "value",
                 "value1",
                 "value1",
-                "value_U",
+                "value+valueU",
                 "value+valueU",
                 "$KEY"
             ]
@@ -331,7 +331,7 @@ mod tests {
                 "value",
                 "value1",
                 "value1",
-                "value_U",
+                "value+valueU",
                 "value+valueU",
                 "$KEY"
             ]
