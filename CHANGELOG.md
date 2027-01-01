@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Ignore quotes in inline comments after multiple spaces or tabs ([PR #184](https://github.com/allan2/dotenvy/pull/184)) by [musashimiyomoto](https://github.com/musashimiyomoto)
+
 ### Added
 
 - `EnvLoader::substitution` to enable or disable variable substitution ([PR #167](https://github.com/allan2/dotenvy/pull/167)) by [entangle2giraffe](https://github.com/entangle2giraffe)

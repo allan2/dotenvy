@@ -95,15 +95,9 @@ impl ParseState {
         for (pos, c) in buf.char_indices() {
             cur_pos = pos;
             cur_state = match cur_state {
-                Self::WhiteSpace => match c {
-                    '#' => return (cur_pos, Self::Comment),
-                    '\\' => Self::Escape,
-                    '"' => Self::WeakOpen,
-                    '\'' => Self::StrongOpen,
-                    _ => Self::Complete,
-                },
+                Self::WhiteSpace if c == '#' => return (cur_pos, Self::Comment),
                 Self::Escape => Self::Complete,
-                Self::Complete => match c {
+                Self::Complete | Self::WhiteSpace => match c {
                     c if c.is_whitespace() && c != '\n' && c != '\r' => Self::WhiteSpace,
                     '\\' => Self::Escape,
                     '"' => Self::WeakOpen,
@@ -159,7 +153,7 @@ impl<B: BufRead> Iterator for Lines<B> {
                     cur_state = result.1;
 
                     match cur_state {
-                        ParseState::Complete => {
+                        ParseState::Complete | ParseState::WhiteSpace => {
                             if buf.ends_with('\n') {
                                 buf.pop();
                                 if buf.ends_with('\r') {
@@ -172,8 +166,7 @@ impl<B: BufRead> Iterator for Lines<B> {
                         | ParseState::StrongOpen
                         | ParseState::StrongOpenEscape
                         | ParseState::WeakOpen
-                        | ParseState::WeakOpenEscape
-                        | ParseState::WhiteSpace => {}
+                        | ParseState::WeakOpenEscape => {}
                         ParseState::Comment => {
                             buf.truncate(buf_pos + cur_pos);
                             return Some(Ok(buf));
