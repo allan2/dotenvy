@@ -412,6 +412,18 @@ mod tests {
     }
 
     #[test]
+    fn inline_comments_after_multiple_spaces() -> Result<(), crate::Error> {
+        let input = "FIRST=one  # don't continue\nSECOND='two' \t# \"\nLAST=three  ";
+        let map = EnvLoader::with_reader(input.as_bytes())
+            .sequence(EnvSequence::InputOnly)
+            .load()?;
+        assert_eq!(map.var("FIRST")?, "one");
+        assert_eq!(map.var("SECOND")?, "two");
+        assert_eq!(map.var("LAST")?, "three");
+        Ok(())
+    }
+
+    #[test]
     fn test_multiline_comment() -> Result<(), crate::Error> {
         let s = r#"
 # Start of env file
